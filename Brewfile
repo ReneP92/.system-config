@@ -18,6 +18,7 @@ brew "zsh-autosuggestions"
 brew "zsh-syntax-highlighting"
 
 cask "codex"
+cask "hammerspoon/tap/hammerspoon2"
 cask "docker-desktop"
 cask "maccy"
 cask "rectangle"
