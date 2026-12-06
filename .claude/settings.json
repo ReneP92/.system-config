@@ -112,7 +112,8 @@
     "frontend-design@anthropic-plugin-directory": true,
     "superpowers@anthropic-plugin-directory": true,
     "playwright@anthropic-plugin-directory": true,
-    "code-simplifier@anthropic-plugin-directory": true
+    "code-simplifier@anthropic-plugin-directory": true,
+    "gopls-lsp@claude-plugins-official": true
   },
   "modelSettings": {
     "claude-opus-5-5": {
