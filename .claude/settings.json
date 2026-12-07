@@ -1,4 +1,7 @@
 {
+  "env": {
+    "CLAUDE_CODE_DISABLE_SHIP": "1"
+  },
   "model": "opus[1m]",
   "hooks": {
     "SessionStart": [
@@ -118,7 +121,7 @@
   "modelSettings": {
     "claude-opus-5-5": {
       "effortLevel": "high",
-      "autoCompactWindow": 500000
+      "autoCompactWindow": "auto"
     }
   },
   "tui": "fullscreen",
