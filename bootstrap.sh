@@ -124,6 +124,19 @@ if ! $NO_BREW && ! ensure_brew; then
   exit 1
 fi
 
+# Some casks run sudo partway through an install or upgrade. Without a cached
+# credential and no terminal to prompt on, that sudo fails after the old app
+# has already been removed, leaving neither version installed.
+if ! $NO_BREW && ! $DRY_RUN; then
+  echo "==> Homebrew casks may need your password"
+  if ! sudo -v; then
+    echo "Error: could not get sudo access." >&2
+    echo "  Run $0 from an interactive terminal" >&2
+    echo "  (or pass --no-brew to skip package installation)" >&2
+    exit 1
+  fi
+fi
+
 # --- Symlinks -----------------------------------------------------------
 # Every dot-prefixed file at the repo root is linked to the same relative
 # path in $HOME. Apart from LINK_DIRS, directories (e.g. .config) are never

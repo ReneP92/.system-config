@@ -10,7 +10,7 @@ cd ~/Projects/personal/.system-config
 ./bootstrap.sh
 ```
 
-Requires [Homebrew](https://brew.sh) unless `--no-brew` is passed - the script exits before changing anything if it is missing.
+Requires [Homebrew](https://brew.sh) unless `--no-brew` is passed - the script exits before changing anything if it is missing. It also asks for your sudo password up front, because some casks need it mid-install, so run it from an interactive terminal; without one it exits before changing anything.
 
 The script:
 
