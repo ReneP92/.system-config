@@ -70,7 +70,7 @@ A kept comment that is wrong or longer than it needs to be gets corrected or sho
 
 1. Establish the scope and list every comment in it with `path:line`.
 2. If the host offers a `fresh-eyes-reviewer` subagent, have it classify the comments. The author of a change is attached to its comments, so the independent pass decides by default. Brief it with:
-   - Goal: "Classify these comments per the Classify section of `~/.claude/skills/no-comments/SKILL.md`. This task replaces your findings format and the eng-review checklist. Do not edit."
+   - Goal: "Classify these comments per the Classify section of the no-comments skill (`~/.claude/skills/no-comments/SKILL.md` or `~/.gemini/config/skills/no-comments/SKILL.md`). This task replaces your findings format and the eng-review checklist. Do not edit."
    - Target: the step 1 list of `path:line` entries, and the base and range or paths for context.
    - Return: one row for every listed comment, Keep verdicts included: `path:line`, verdict, action, and the evidence for any Keep, Constraint or uncertain verdict.
 

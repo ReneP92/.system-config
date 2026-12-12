@@ -90,23 +90,28 @@ LINK_DIRS=(
 # Link skill folders rather than individual SKILL.md files: Cursor's skill
 # scanner skips file symlinks. Folder links also include new references.
 link_agent_skills() {
-  local src
+  local src name
   for src in "$REPO_DIR/.claude/skills/"*; do
     [ -e "$src" ] || continue
-    link_file "$src" "${src#"$REPO_DIR"/}"
+    name="$(basename "$src")"
+    link_file "$src" ".claude/skills/$name"
+    if [ -d "$src" ] && [ -f "$src/SKILL.md" ]; then
+      link_file "$src" ".gemini/config/skills/$name"
+    fi
   done
 }
 
 # Install just the shared skills, OpenCode slash-command adapters and the
-# subagents (plus their hooks) the skills hand off to. All three agents
-# discover ~/.claude/skills; their workflows have one source.
+# subagents (plus their hooks) the skills hand off to. Claude Code, OpenCode
+# and Cursor CLI discover ~/.claude/skills, while Antigravity discovers
+# ~/.gemini/config/skills; their workflows have one source.
 if $SKILLS_ONLY; then
   echo "==> Linking shared agent skills from $REPO_DIR"
   link_agent_skills
   while IFS= read -r src; do
     link_file "$src" "${src#"$REPO_DIR"/}"
   done < <(find "$REPO_DIR/.config/opencode/commands" "$REPO_DIR/.config/opencode/agents" \
-    "$REPO_DIR/.claude/agents" "$REPO_DIR/.claude/hooks" -type f -print | sort)
+    "$REPO_DIR/.claude/agents" "$REPO_DIR/.claude/hooks" "$REPO_DIR/.gemini/config/agents" -type f -print | sort)
   echo "==> Done: $linked linked, $skipped skipped, $backed_up backed up"
   if [ "$backed_up" -gt 0 ] && ! $DRY_RUN; then
     echo "    Backups saved to $BACKUP_DIR"
@@ -172,6 +177,7 @@ done
 # each agent's expected global path.
 link_file "$REPO_DIR/AGENTS.md" "AGENTS.md"
 link_file "$REPO_DIR/AGENTS.md" ".claude/CLAUDE.md"
+link_file "$REPO_DIR/AGENTS.md" ".gemini/config/AGENTS.md"
 
 while IFS= read -r src; do
   link_file "$src" "${src#"$REPO_DIR"/}"

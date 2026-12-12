@@ -28,8 +28,8 @@ Careful is advisory in every host; no enforcement hooks are installed.
 
 Maintenance: review upstream changes selectively, update authored skills and
 this reference revision together, and recheck discovery and representative
-workflows on Claude Code, OpenCode and Cursor CLI. Preserve this notice and
-the license when redistributing the adapted collection.
+workflows on Claude Code, OpenCode, Cursor CLI and Antigravity. Preserve this
+notice and the license when redistributing the adapted collection.
 
 Later additions adapted from pstack (MIT, copyright 2026 Lauren Tan).
 Upstream: https://github.com/cursor/plugins/tree/main/pstack
