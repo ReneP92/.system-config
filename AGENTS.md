@@ -23,6 +23,7 @@
 
 - Delegate broad codebase sweeps, independent parallel workstreams, fresh-eyes reviews of a plan, and code reviews (see Code reviews).
 - Do not delegate known-file lookups, edits that depend on conversation context, or sequential dependent steps.
+- Where these subagents exist, hand test, lint and type-check runs with long output to `check-runner`, and multi-source web research to `web-researcher`. Keep design, debugging and reviews in the main session or `fresh-eyes-reviewer`.
 - Subagents do not see this conversation: brief them fully (goal, target, constraints, what "done" means, what to return).
 - Treat subagent findings as leads, not facts. Verify key claims (path:line, repro results) yourself before acting on or reporting them.
 - Bug root causes still come from an E2E reproduction, never from a subagent's code reading alone.

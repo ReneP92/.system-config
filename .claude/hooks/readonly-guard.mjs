@@ -43,6 +43,10 @@ const PACKAGE_WRITES = {
   gem: /^(install|uninstall|update)$/,
   cargo: /^(install|uninstall|add|remove|update|publish)$/,
   go: /^(install|get|mod)$/,
+  uv: /^(sync|add|remove|lock)$/,
+  poetry: /^(install|add|remove|update|lock|sync)$/,
+  bundle: /^(install|update|add|lock)$/,
+  pipx: /^(install|uninstall|upgrade|upgrade-all|reinstall|reinstall-all|inject)$/,
 };
 const SAFE_REDIRECT = /^(\/dev\/(null|stdout|stderr)$|&\d+$)/;
 
@@ -370,7 +374,56 @@ const COMPRESSORS = new Set(["gzip", "gunzip", "bzip2", "bunzip2", "xz", "unxz",
 const CURL_VALUES = "AbcCdDeEFhHKmoPQrtTuUwxXyYz";
 const CURL_WRITES = /^--(output|dump-header|cookie-jar|output-dir|trace|trace-ascii|libcurl|etag-save|stderr)(=|$)/;
 // Flags that make linters, formatters and test runners rewrite files.
-const REWRITE_FLAGS = new Set(["--fix", "--write", "--update-snapshots", "--updateSnapshot"]);
+const REWRITE_FLAGS = new Set([
+  "--fix", "--fix-only", "--write", "--apply", "--apply-unsafe", "--autocorrect", "--autocorrect-all",
+  "--update-snapshots", "--updateSnapshot", "--test-update-snapshots", "--snapshot-update",
+]);
+const SCRIPT_RUNNERS = new Set(["npm", "pnpm", "yarn", "bun"]);
+// The guard cannot see inside a package script, so scripts whose names
+// conventionally rewrite sources are blocked by name.
+const REWRITING_SCRIPT = /(fix|format|fmt|prettier|write|snapshot|update)/i;
+const SNAPSHOT_RUNNER = /(^|\/)(vitest|jest|playwright)$/;
+
+function rewritingToolReason(name, cmd, args) {
+  const runner = [cmd, ...args];
+  if (args.includes("-u") && (runner.some((a) => SNAPSHOT_RUNNER.test(a)) || (SCRIPT_RUNNERS.has(name) && /^(test|t|run)$/.test(args[0] ?? "")))) {
+    return "-u updates test snapshots";
+  }
+  if (SCRIPT_RUNNERS.has(name)) {
+    const script = /^(run|run-script)$/.test(args[0] ?? "") ? args[1] : args[0];
+    if (script && !script.startsWith("-") && REWRITING_SCRIPT.test(script) && !PACKAGE_WRITES[name]?.test(script)) {
+      return `${name} script ${script} likely rewrites files`;
+    }
+  }
+  if (name === "npm") {
+    if (args[0] === "audit" && args.includes("fix")) return "npm audit fix changes installed packages";
+    if (args[0] === "version" && args.slice(1).some((a) => !a.startsWith("-"))) return "npm version rewrites package.json";
+    if (args[0] === "pkg" && /^(set|delete|fix)$/.test(args[1] ?? "")) return `npm pkg ${args[1]} rewrites package.json`;
+    if (/^(dedupe|ddp|prune)$/.test(args[0] ?? "")) return `npm ${args[0]} changes installed packages`;
+  }
+  if (/^python3?$/.test(name)) {
+    const m = args.indexOf("-m");
+    if (m !== -1 && /^pip3?$/.test(args[m + 1] ?? "") && /^(install|uninstall)$/.test(args[m + 2] ?? "")) {
+      return `pip ${args[m + 2]} changes installed packages`;
+    }
+  }
+  if (name === "uv" && args[0] === "pip" && /^(install|uninstall|sync)$/.test(args[1] ?? "")) return `uv pip ${args[1]} changes installed packages`;
+  const checksOnly = args.some((a) => /^--(check|diff|dry-run|list-different)$/.test(a));
+  if (name === "cargo" && args[0] === "fmt" && !checksOnly) return "cargo fmt rewrites files";
+  if (name === "go" && /^(fmt|generate)$/.test(args[0] ?? "")) return `go ${args[0]} writes files`;
+  if (name === "ruff" && args[0] === "format" && !checksOnly) return "ruff format rewrites files";
+  if (name === "deno" && args[0] === "fmt" && !checksOnly) return "deno fmt rewrites files";
+  if (name === "black" && !checksOnly && !args.some((a) => /^(--version|--help|-h)$/.test(a))) return "black rewrites files";
+  if (/^(gofmt|goimports|shfmt)$/.test(name) && args.includes("-w")) return `${name} -w rewrites files`;
+  if (runner.some((a) => /(^|\/)prettier$/.test(a)) && args.includes("-w")) return "prettier -w rewrites files";
+  if (name === "rubocop" && hasShortFlag(optionWords(args), "aA")) return "rubocop -a rewrites files";
+  if (name === "pre-commit" && !args.some((a) => /^(--version|--help|-h)$/.test(a))) return "pre-commit hooks can rewrite files";
+  const tsc = runner.findIndex((a) => /(^|\/)tsc$/.test(a));
+  if (tsc !== -1 && !runner.slice(tsc + 1).some((a) => /^(--noEmit|--help|-h|--version|-v|--showConfig)$/.test(a))) {
+    return "tsc emits files; add --noEmit";
+  }
+  return null;
+}
 // Names the guard inspects, so the g-prefixed GNU builds Homebrew installs
 // (gsed, gsort, grm) are inspected the same way.
 const INSPECTED = new Set([
@@ -441,7 +494,8 @@ function commandReason(tokens) {
     return "nested shells are not inspected; run the command directly";
   }
   if (args.some((a) => REWRITE_FLAGS.has(a.split("=")[0]))) return `${args.find((a) => REWRITE_FLAGS.has(a.split("=")[0]))} rewrites files`;
-  if ([cmd, ...args].some((a) => /(^|\/)(vitest|jest)$/.test(a)) && args.includes("-u")) return "-u updates test snapshots";
+  const rewrites = rewritingToolReason(name, cmd, args);
+  if (rewrites) return rewrites;
   if (name === "git") return gitReason(args);
   if (name === "gh") {
     if (args[0] === "api") {
