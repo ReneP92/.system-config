@@ -28,3 +28,10 @@
 [user]
 	name = ReneP92
 	email = rene.persau@gmail.com
+	signingkey = /Users/renepersau/.ssh/midnite_signing_key.pub
+[gpg]
+	format = ssh
+[commit]
+	gpgsign = true
+[gpg "ssh"]
+	allowedSignersFile = /Users/renepersau/.ssh/allowed_signers

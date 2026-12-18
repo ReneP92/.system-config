@@ -130,7 +130,8 @@
     "allow": [
       "$defaults",
       "Bash(bunx wrangler:*) in ~/Projects/personal/website — routine deploy/build tooling per README",
-      "Bash(just:*) in ~/Projects/personal/website — justfile targets (dev, check, test, build, preview, verify, e2e, deploy, clean)"
+      "Bash(just:*) in ~/Projects/personal/website — justfile targets (dev, check, test, build, preview, verify, e2e, deploy, clean)",
+      "Bash(snow *)"
     ],
     "environment": [
       "### Org-wide",

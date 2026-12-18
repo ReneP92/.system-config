@@ -56,7 +56,7 @@ alias ls="eza --color=always --git --no-filesize --icons=always --no-time --no-u
 
 
 # ------------------------------------ Zoxide (better cd) -------------------------------------------
-eval "$(zoxide init zsh)"
+# zoxide init lives at the end of this file (it must run last)
 alias cd="z"
 # ---------------------------------------------------------------------------------------------------
 
@@ -220,3 +220,11 @@ fi
 # --------------------------------------------- direnv ----------------------------------------------
 # Paired with the `direnv export` at the top of this file (see there)
 (( ${+commands[direnv]} )) && emulate zsh -c "$(direnv hook zsh)"
+
+# Snowflake CLI: read the PAT from Keychain instead of storing it in connections.toml
+snow() {
+  SNOWFLAKE_CONNECTIONS_TESTING_TOKEN="$(security find-generic-password -s snowflake-mcp-testing -w 2>/dev/null)" command snow "$@"
+}
+
+# Zoxide must be initialised last
+eval "$(zoxide init zsh)"
