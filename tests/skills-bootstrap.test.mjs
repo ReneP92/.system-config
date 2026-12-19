@@ -12,7 +12,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 
 const repo = resolve(import.meta.dirname, "..");
@@ -119,6 +119,65 @@ test("all shared skills satisfy Antigravity SKILL.md metadata and body limits", 
       bodyBytes <= antigravityBodyLimitBytes,
       `${name}/SKILL.md body is ${bodyBytes} bytes (exceeds ${antigravityBodyLimitBytes})`,
     );
+  }
+});
+
+const bundledDirs = ["references", "scripts"];
+const bundledPathRef = /`((?:\.\.\/[a-z0-9-]+\/)?(?:references|scripts)\/[A-Za-z0-9._-]+)`/g;
+const markdownLink = /\]\(([^)\s#]+)(?:#[^)]*)?\)/g;
+
+function skillMarkdownFiles(name) {
+  const files = [join(skillsDir, name, "SKILL.md")];
+  const refs = join(skillsDir, name, "references");
+  if (existsSync(refs)) {
+    for (const file of readdirSync(refs)) if (file.endsWith(".md")) files.push(join(refs, file));
+  }
+  return files;
+}
+
+// Backticked bundle paths resolve from the skill root (that is how SKILL.md and
+// its references name them); markdown links resolve from the linking file. A
+// reference file's own links are not checked for existence, because example
+// documents such as verification-setup's feature map link to files that only
+// exist in the projects they illustrate.
+function bundledReferences() {
+  const refs = [];
+  for (const name of skillNames) {
+    const root = join(skillsDir, name);
+    for (const file of skillMarkdownFiles(name)) {
+      const text = readFileSync(file, "utf8");
+      for (const [, path] of text.matchAll(bundledPathRef)) {
+        refs.push({ from: file, target: resolve(root, path), mustExist: true });
+      }
+      for (const [, path] of text.matchAll(markdownLink)) {
+        if (/^[a-z]+:/.test(path)) continue;
+        const target = resolve(dirname(file), path);
+        if (target.startsWith(skillsDir) && bundledDirs.some((d) => target.includes(`/${d}/`))) {
+          refs.push({ from: file, target, mustExist: file.endsWith("SKILL.md") });
+        }
+      }
+    }
+  }
+  return refs;
+}
+
+test("skill references and scripts resolve, and every bundled file is referenced", () => {
+  const refs = bundledReferences();
+  assert.ok(refs.length > 0, "expected skills to reference bundled files");
+  for (const { from, target, mustExist } of refs) {
+    if (!mustExist) continue;
+    assert.ok(target.startsWith(skillsDir + "/"), `${from} points outside the shared skills: ${target}`);
+    assert.ok(existsSync(target), `${from} references missing ${target.slice(skillsDir.length + 1)}`);
+  }
+  const referenced = new Set(refs.map((r) => r.target));
+  for (const name of skillNames) {
+    for (const dir of bundledDirs) {
+      const full = join(skillsDir, name, dir);
+      if (!existsSync(full)) continue;
+      for (const file of readdirSync(full)) {
+        assert.ok(referenced.has(join(full, file)), `${name}/${dir}/${file} is not referenced by any skill`);
+      }
+    }
   }
 });
 

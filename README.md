@@ -36,7 +36,7 @@ To add a new config file, place it in the repo (dot-prefixed, at the path it sho
 
 ## Shared agent skills
 
-Sixteen skills live in `.claude/skills/`: eleven adapted from gstack, `frontend-craft`, adapted from taste-skill and pick-ui-library, `correct`, `no-comments` and `verification-setup`, adapted from pstack, and `reverse-engineer`, adapted from REA. They are linked into `~/.claude/skills/` (discovered by Claude Code, OpenCode and Cursor CLI) and each skill folder is also linked into `~/.gemini/config/skills/` (shared globally across Antigravity CLI, Antigravity App and Antigravity IDE). Each managed skill is linked as a whole folder because Cursor skips individually symlinked `SKILL.md` files. Other installed skills remain untouched. OpenCode slash-command adapters live in `.config/opencode/commands/`, while Antigravity exposes every skill in `~/.gemini/config/skills/` directly as `/<skill-name>`; the workflows themselves have one canonical copy.
+Sixteen skills live in `.claude/skills/`: eleven adapted from gstack, `frontend-craft`, adapted from taste-skill, emilkowalski/skills, jakubkrehel/skills, garden-skills and ai-design-skills, `correct`, `no-comments` and `verification-setup`, adapted from pstack, and `reverse-engineer`, adapted from REA. They are linked into `~/.claude/skills/` (discovered by Claude Code, OpenCode and Cursor CLI) and each skill folder is also linked into `~/.gemini/config/skills/` (shared globally across Antigravity CLI, Antigravity App and Antigravity IDE). Each managed skill is linked as a whole folder because Cursor skips individually symlinked `SKILL.md` files. Other installed skills remain untouched. OpenCode slash-command adapters live in `.config/opencode/commands/`, while Antigravity exposes every skill in `~/.gemini/config/skills/` directly as `/<skill-name>`; the workflows themselves have one canonical copy.
 
 Install or refresh only these files:
 
@@ -54,8 +54,8 @@ Install or refresh only these files:
 | `/ship` | Final validation, documentation and requested commit/PR delivery |
 | `/spec` | Code-grounded requirements and testable acceptance criteria |
 | `/office-hours` | Product discovery and competing technical approaches |
-| `/frontend-craft` | Building UI: design read, taste rules and library picks (shadcn/ui, Radix, Aceternity, Magic UI) |
-| `/design-review` | Visual polish, accessibility and interaction quality |
+| `/frontend-craft` | Building UI: design read, redesign contracts, taste, motion and mobile-web rules, and library picks (shadcn/ui, Radix, Aceternity, Magic UI) |
+| `/design-review` | Visual polish, accessibility, responsive sweep, layout shift, worst-case data and motion quality |
 | `/devex-review` | Developer onboarding, tooling ergonomics and diagnostics |
 | `/careful` | Advisory review of potentially destructive operations |
 | `/test-audit` | Test value, duplication, flakiness and meaningful coverage |
@@ -87,7 +87,7 @@ Claude Code routes delegated work by subagent description, and each subagent pin
 
 The main session, the built-in Plan and general-purpose agents keep the session model. `Explore`, `check-runner` and `fresh-eyes-reviewer` route Bash through `readonly-guard.mjs`. Tiering applies only in Claude Code: OpenCode and Antigravity get thin adapters for `check-runner` and `web-researcher` that inherit the host's model, and `Explore` stays Claude Code only. `tests/skills-bootstrap.test.mjs` pins the model of each agent and checks that every shared agent has both adapters.
 
-These are locally maintained adaptations, not a full gstack installation. They use available native tools without a required browser package, external reviewer, telemetry or auto-updater. Upstream provenance and the MIT license are recorded in `.claude/skills/NOTICE.txt` and `.claude/skills/LICENSE.txt`; `frontend-craft` keeps its own provenance and licenses in `.claude/skills/frontend-craft/NOTICE.txt`, `correct`, `no-comments` and `verification-setup` keep the pstack license in their own `NOTICE.txt`, and `reverse-engineer` keeps the REA license in `.claude/skills/reverse-engineer/NOTICE.txt`; it needs no REA install or MCP server, and uses `mitmproxy`, `jadx` and `apktool` from the Brewfile. Ideas from pstack adapted into `investigate`, `qa` and `eng-review` are recorded in `.claude/skills/NOTICE.txt`. Review upstream improvements selectively and update the recorded revision when incorporating them.
+These are locally maintained adaptations, not a full gstack installation. They use available native tools without a required browser package, external reviewer, telemetry or auto-updater. Upstream provenance and the MIT license are recorded in `.claude/skills/NOTICE.txt` and `.claude/skills/LICENSE.txt`; `frontend-craft` keeps its own provenance and licenses in `.claude/skills/frontend-craft/NOTICE.txt`, `design-review` records its later additions from emilkowalski/skills, jakubkrehel/skills and garden-skills in `.claude/skills/design-review/NOTICE.txt` (its responsive sweep script, copied verbatim from jakubkrehel/skills, runs only where the target project already has Playwright), `correct`, `no-comments` and `verification-setup` keep the pstack license in their own `NOTICE.txt`, and `reverse-engineer` keeps the REA license in `.claude/skills/reverse-engineer/NOTICE.txt`; it needs no REA install or MCP server, and uses `mitmproxy`, `jadx` and `apktool` from the Brewfile. Ideas from pstack adapted into `investigate`, `qa` and `eng-review` are recorded in `.claude/skills/NOTICE.txt`. Review upstream improvements selectively and update the recorded revision when incorporating them.
 
 ## MCP servers
 

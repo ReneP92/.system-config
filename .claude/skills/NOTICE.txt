@@ -49,3 +49,7 @@ verification-setup.
                                  skills/poteto-mode/playbooks/bug-fix.md
   eng-review checklist        -> skills/blast-radius/SKILL.md (evidence levels
   ("Evidence levels")            and the single safety fact)
+
+Later additions to design-review from emilkowalski/skills, jakubkrehel/skills
+and garden-skills (all MIT) are recorded, with their licenses, in
+design-review/NOTICE.txt.
