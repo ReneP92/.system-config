@@ -35,6 +35,8 @@ Load the matching skill before starting each task, without waiting for a slash c
 - `correct`: When I correct the same kind of mistake a second time or ask you to prevent a repeat, fix it and propose a check that makes it impossible (architecture, types, a lint, a hook or a test) instead of only adding another written rule.
   Wait for my approval before making the enforcing change.
 
+For visual regressions, start with `investigate`, fix with `frontend-craft` and verify with `design-review`. Before handing off a substantial UI change, load `design-review`; for new or changed interactive flows, load both `design-review` and `qa`. Reuse browser evidence across checks.
+
 Load `ship`, `no-comments` and `verification-setup` only when I explicitly invoke them.
 
 ## Sub-agents

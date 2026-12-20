@@ -9,7 +9,7 @@ Upstreams and reference revisions:
   emilkowalski/skills   https://github.com/emilkowalski/skills
                         8660acef2380863cd8a6f40febd208e4f396d0d2
   jakubkrehel/skills    https://github.com/jakubkrehel/skills
-                        f8457b0f6c786ae1342d20ecd85ef8e332d652a2
+                        2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a
   garden-skills         https://github.com/ConardLi/garden-skills
                         bd5d426380cf7cded41104f271a819be55c6068b
   ai-design-skills      https://github.com/elayadesign/ai-design-skills
@@ -19,6 +19,11 @@ This is a locally maintained adaptation, not an upstream installation.
 The reference revisions identify the sources reviewed, not an installed runtime.
 
 Source mapping at those revisions:
+  references/design-direction.md and references/reference-matching.md
+                          -> garden-skills web-design-engineer (design context,
+                             early draft) with local comparison workflow
+  references/landing-pages.md
+                          -> ai-design-skills landing-page-design
   references/taste.md     -> taste-skill-classics skills/taste-skill-v1/SKILL.md,
                              skills/taste-skill-v2-experimental/SKILL.md and
                              taste-skill skills/taste-skill/references/

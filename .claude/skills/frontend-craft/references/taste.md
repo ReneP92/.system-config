@@ -80,10 +80,8 @@ Failure modes that show up across whole pages. Each is a strong default with exc
 
 ## Typography
 
-- One family, or one display face plus one text face. Never three. Mono only for code and figures.
-- Do not pick Inter, Roboto, Open Sans, Lato, Montserrat or Poppins as the default for new work; consider Geist, Satoshi, Outfit or Cabinet Grotesk, or a face that fits the brand. Keep whatever the project already uses.
-- No serif faces in app UI; serif belongs to editorial and brand surfaces.
-- Each heading level is at least 1.3 times the next. Tighten tracking on large headings (about -0.02em); the first heading should lead through weight and color, not sheer size.
+- Start with one family or a display and text pair. Choose for brand, legibility, language coverage and available weights. A serif can fit a reading app; dense controls need clear shapes at small sizes.
+- Try a 1.3 heading scale for spacious layouts. In dense UI, distinguish levels with weight, spacing and contrast. Check real line breaks before tightening display tracking.
 - Body text 16px or larger, lines capped near 65ch. Nothing under 13px, and no weight below 400 under 18px.
 - Line height by role: display about 1.1, headings 1.2 to 1.3, body 1.5 to 1.6. Any text that wraps to three or more lines needs at least 1.4.
 - `text-wrap: balance` on headings, `text-wrap: pretty` on paragraphs; never balance a paragraph.
@@ -112,8 +110,7 @@ Failure modes that show up across whole pages. Each is a strong default with exc
 
 ## Color
 
-- Keep the interface 90 to 95 percent neutral, with at most one accent, saturated below 80 percent, used for actions and focus.
-- Use a near-black ink, never `#000`. Do not mix warm and cool grays.
+- Start with neutral surfaces, near-black ink and one action accent. Add color where the brand, grouping or data requires it. Keep action and status meanings distinguishable in every theme.
 - Define tokens in OKLCH through the shadcn theme variables, in two layers: primitives (the ramps) and semantic tokens (surface, text, border, accent, status) that alias them. Components use semantic tokens only, never a primitive such as `bg-blue-600`, so a rebrand changes only the primitives.
 - One hue means one thing across the interface. Status hues sit at least 15 degrees of OKLCH hue away from the accent; otherwise give the destructive action a distinct treatment.
 - Check contrast as rendered, in every theme: 4.5:1 for body text, 3:1 for large text, UI boundaries and the focus ring against every colour next to it. Text on a translucent or blurred surface is measured against what is actually behind it, or moved onto a solid token. To fix contrast, change lightness first.
@@ -124,11 +121,11 @@ Failure modes that show up across whole pages. Each is a strong default with exc
 
 ## Components and forms
 
-- One primary button style and one secondary style. Exactly one primary action per view.
+- Prefer a clear primary action per task. Independent tasks may have their own actions; read-only views may need none. Reuse button styles consistently.
 - One radius scale (for example sharp 4/6/8 for developer and finance tools, soft 8/12/20 by default), assigned by component role and applied everywhere.
 - Labels sit above inputs, errors below, helper text in between. Never use a placeholder as the label; a placeholder shows an example in the field's format.
 - Keep submit enabled and validate on submit; disabled-until-valid hides why it is disabled. On error set `aria-invalid`, link the message with `aria-describedby`, focus the first invalid field, and never signal an error with a red border alone. Use `novalidate` when rendering your own messages.
-- A pending submit keeps its label with a spinner beside it and uses `aria-disabled`, not `disabled`, which drops focus to the page.
+- Keep a pending submit's label and announce progress. Use native `disabled` for unavailable controls. When focus must stay on the button, use `aria-disabled="true"` with explicit styling and block pointer, keyboard and implicit submissions in code. Guard the form handler against duplicate requests.
 - Give fields `autocomplete` tokens and the right `inputmode`; never block paste.
 - Targets are at least 24 by 24 CSS pixels (WCAG 2.5.8). Aim for 44 by 44 on touch and 40 by 40 on desktop where density allows; extend a small control's hit area with a pseudo-element rather than growing it.
 - Visible focus ring: 2px with a 2px offset, at 3:1 against adjacent colours; use `:focus-visible`, never a bare `outline: none`.
@@ -164,7 +161,7 @@ Values, choreography, gestures and performance rules live in `references/motion.
 
 - Design read and dials stated, and the result matches them.
 - Mobile collapse holds at 390px and 320px and at 200% zoom with no horizontal scroll.
-- Loading, empty, error, disabled, hover and focus states exist and were seen, with the worst-case fixture as well as demo data.
+- Applicable states and transitions were exercised with real or representative data and worst-case fixtures.
 - Keyboard path works and the focus ring is visible.
 - Reduced motion respected; no layout shift on load or interaction.
 - One system: buttons, cards, radii, icons and tokens are consistent; no default-state registry components remain.
