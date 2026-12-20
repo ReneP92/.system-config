@@ -6,13 +6,19 @@ Upstreams and reference revisions:
   emilkowalski/skills   https://github.com/emilkowalski/skills
                         8660acef2380863cd8a6f40febd208e4f396d0d2
   jakubkrehel/skills    https://github.com/jakubkrehel/skills
-                        f8457b0f6c786ae1342d20ecd85ef8e332d652a2
+                        2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a
   garden-skills         https://github.com/ConardLi/garden-skills
                         bd5d426380cf7cded41104f271a819be55c6068b
 
 This is a locally maintained adaptation, not an upstream installation.
 
 Source mapping at those revisions:
+  references/accessibility.md and references/interaction-states.md
+                          -> jakubkrehel/skills better-accessibility and
+                             state-machine, with local recovery checks
+  references/visual-critique.md
+                          -> local workflow informed by garden-skills
+                             web-design-engineer (verification and critique)
   SKILL.md (diff review, severity, report format)
                           -> jakubkrehel/skills better-interface (SKILL.md,
                              review-format.md) and interface-review

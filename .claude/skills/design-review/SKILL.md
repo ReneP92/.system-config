@@ -10,6 +10,8 @@ Read repository instructions, existing design guidance, tokens and shared compon
 
 ## Capture the baseline
 
+Before any test that changes data or triggers a transaction, verify where its effects land. Use isolated fixtures in a local or designated test environment. If isolation is unavailable, report that path as unverified and continue with non-mutating checks.
+
 Open the actual interface with available browser tools and record viewport, route and state. Inspect a representative desktop and narrow viewport plus important loading, empty, error, disabled, focused and populated states. Use screenshots for visible defects and console/network evidence for interaction failures.
 
 If the interface cannot run or browser access is unavailable, report that limitation. Source inspection or a supplied screenshot can support a limited review, not a claim that live interactions and responsive layouts were tested.
@@ -34,12 +36,12 @@ For a redesign, confirm the protected contracts survived unless the brief change
 
 ## Audit
 
-- **Hierarchy:** clear purpose, primary action, grouping, reading order and appropriate information density.
+- **Hierarchy:** follow `references/visual-critique.md` for reading order, grouping, density and comparison with the brief or supplied reference.
 - **Typography:** consistent scale, weights, line height, line length, wrapping and text truncation.
 - **Layout:** spacing rhythm, alignment, consistent gutters, container width, overflow and responsive transitions. For layout across widths, follow `references/responsive-sweep.md`, which includes a sweep script for sideways overflow.
 - **Components:** consistent controls, icons, borders, radii, surfaces and token usage; reuse existing components where their behavior fits. Back "one system" findings with the counts from `references/system-census.md`.
-- **Accessibility:** labels, keyboard operation, visible focus, contrast, semantics and reduced-motion behavior. Automated scans supplement manual checks rather than proving full accessibility.
-- **Interactions:** understandable state changes, validation, feedback, touch targets, recovery and absence of accidental layout shifts. For load and interaction shifts, follow `references/layout-shift.md`.
+- **Accessibility:** follow `references/accessibility.md` for keyboard and assistive technology checks, contrast and display preferences.
+- **Interactions:** exercise relevant transitions and recovery with `references/interaction-states.md`. Check touch targets and follow `references/layout-shift.md` for load and interaction shifts.
 - **Data:** feed worst-case values through the data boundary and check what breaks, following `references/worst-case-data.md`.
 - **Motion:** whether each animation earns its place, interrupts cleanly and stays smooth, following `references/motion-review.md`.
 - **Visual specificity:** identify decorative clutter or inconsistent styling with concrete evidence. Do not replace the project's identity with generic gradients, cards or a fashionable redesign.
