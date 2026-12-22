@@ -1,7 +1,7 @@
 # global agent instructions
 
 - Never use the em dash "—". Use plain dash "-" instead
-- When writing commit messages, NEVER auto-add your agent name as co-author
+- Never add agent attribution: no co-author trailer naming an agent in commits, and no "Generated with ..." footer in PRs, issues or comments
 - Never manually modify CHANGELOG.md files or any files that are marked as auto-generated
 - When making technical decisions, do not give much weight to development cost.
   Instead, prefer quality, simplicity, robustness, scalability, and long term maintainability.
@@ -54,3 +54,9 @@ Load `ship`, `no-comments` and `verification-setup` only when I explicitly invok
 - Brief it fully: the goal of the change, the target (branch, base and range, or paths) and the constraints that matter.
 - Treat its findings as leads: confirm each one, fix the confirmed ones, and report which ones were dropped and why.
 - If the host has no subagents, run `/eng-review` in a new session instead.
+
+## Enforced rules
+
+| Rule | Enforced by |
+| -- | -- |
+| No agent attribution in commits or PRs | Claude Code: `attribution` turned off in `.claude/settings.json`, plus the `PreToolUse` hook `.claude/hooks/no-agent-attribution.mjs` (tests: `tests/no-agent-attribution.test.mjs`). Other hosts: judgment |

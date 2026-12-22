@@ -89,6 +89,16 @@ The main session, the built-in Plan and general-purpose agents keep the session 
 
 These are locally maintained adaptations, not a full gstack installation. They use available native tools without a required browser package, external reviewer, telemetry or auto-updater. Upstream provenance and the MIT license are recorded in `.claude/skills/NOTICE.txt` and `.claude/skills/LICENSE.txt`; `frontend-craft` keeps its own provenance and licenses in `.claude/skills/frontend-craft/NOTICE.txt`, `design-review` records its later additions from emilkowalski/skills, jakubkrehel/skills and garden-skills in `.claude/skills/design-review/NOTICE.txt` (its responsive sweep script, copied verbatim from jakubkrehel/skills, runs only where the target project already has Playwright), `correct`, `no-comments` and `verification-setup` keep the pstack license in their own `NOTICE.txt`, and `reverse-engineer` keeps the REA license in `.claude/skills/reverse-engineer/NOTICE.txt`; it needs no REA install or MCP server, and uses `mitmproxy`, `jadx` and `apktool` from the Brewfile. Ideas from pstack adapted into `investigate`, `qa` and `eng-review` are recorded in `.claude/skills/NOTICE.txt`. Review upstream improvements selectively and update the recorded revision when incorporating them.
 
+## No agent attribution
+
+`.claude/settings.json` turns off Claude Code's commit and PR attribution (`"attribution": { "commit": "", "pr": "", "sessionUrl": false }`). As a backstop, the `PreToolUse` hook `.claude/hooks/no-agent-attribution.mjs`, linked to `~/.claude/hooks/`, denies Bash commands that publish text with a Claude co-author trailer (or one at `noreply@anthropic.com`) or the linked "Generated with Claude Code" footer:
+
+- Publishing means `git commit`, `merge`, `tag` and `notes`; `gh pr`, `issue` and `release` writes; and `gh api` calls that write.
+- Only the publishing command is checked: its arguments, heredoc and the files it reads (`-F`/`--body-file`/`--notes-file`/`--input`, `@file` fields, `$(cat file)`, `< file`, `cat file |`, and files written by `cat`/`tee` earlier in the same command), resolved after `cd` and `git -C`.
+- Reads such as `gh pr view ... | grep ...` and text that only names the lines pass.
+
+Run its tests with `node --test tests/no-agent-attribution.test.mjs`.
+
 ## MCP servers
 
 Claude Code and OpenCode get the same remote MCP servers: Linear, plus three Notion entries (`notion`, `notion-changeport`, `notion-voicely`) that point at the same URL so each can be signed in to a different workspace. OpenCode reads them from `.config/opencode/opencode.jsonc`. Claude Code keeps user-scoped servers in `~/.claude.json`, which also holds app state it rewrites constantly, so that file cannot be linked. Its list lives in `assets/claude-mcp-servers.json` instead, and `bootstrap.sh` registers each entry with `claude mcp add-json --scope user`. It skips servers that already match, re-adds ones whose config drifted, and leaves servers added by hand alone. Edit both files to add or remove a server, then re-run `./bootstrap.sh`; removing a server from the list does not unregister it, so run `claude mcp remove --scope user <name>` for that.
