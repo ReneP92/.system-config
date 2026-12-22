@@ -3,6 +3,11 @@
     "CLAUDE_CODE_DISABLE_SHIP": "1"
   },
   "model": "opus[1m]",
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
   "hooks": {
     "SessionStart": [
       {
@@ -31,6 +36,15 @@
           {
             "type": "command",
             "command": "~/.tmux/agent-status.sh waiting"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ~/.claude/hooks/no-agent-attribution.mjs"
           }
         ]
       }

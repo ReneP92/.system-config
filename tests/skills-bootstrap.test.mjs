@@ -12,7 +12,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 
 const repo = resolve(import.meta.dirname, "..");
@@ -48,6 +48,42 @@ const skillNames = readdirSync(skillsDir, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name)
   .sort();
+
+const claudeAgentsDir = join(repo, ".claude/agents");
+const claudeAgentNames = readdirSync(claudeAgentsDir)
+  .filter((file) => file.endsWith(".md"))
+  .map((file) => file.slice(0, -".md".length));
+
+// Read-only legwork runs on Sonnet; judgment work stays on Opus.
+const agentModelTiers = {
+  Explore: "sonnet",
+  "check-runner": "sonnet",
+  "web-researcher": "sonnet",
+  "fresh-eyes-reviewer": "opus",
+};
+
+// Explore exists only to move the built-in search agent onto Sonnet, which
+// other hosts cannot do, so it has no adapters.
+const claudeOnlyAgents = new Set(["Explore"]);
+const mirroredAgentNames = claudeAgentNames.filter((name) => !claudeOnlyAgents.has(name));
+
+// Antigravity tool names come from agy's own Claude Code migration mapping
+// (Bash -> run_command, WebSearch/WebFetch -> search_web); none of them write.
+const antigravityTools = {
+  "fresh-eyes-reviewer": ["read_file", "run_command"],
+  "check-runner": ["read_file", "run_command"],
+  "web-researcher": ["read_file", "search_web"],
+};
+const claudeWriteTools = new Set(["Edit", "Write", "NotebookEdit", "MultiEdit"]);
+const readonlyGuardHook = /PreToolUse:\s*\n\s*- matcher: "Bash"\s*\n\s*hooks:\s*\n\s*- type: command\s*\n\s*command: "node ~\/\.claude\/hooks\/readonly-guard\.mjs"/;
+const openCodeEditDenied = /- action: edit\s*\n\s*resource: "\*"\s*\n\s*effect: deny/;
+
+function adapterNames(dir) {
+  return readdirSync(join(repo, dir))
+    .filter((file) => file.endsWith(".md"))
+    .map((file) => file.slice(0, -".md".length))
+    .sort();
+}
 
 let home;
 
@@ -86,15 +122,107 @@ test("all shared skills satisfy Antigravity SKILL.md metadata and body limits", 
   }
 });
 
-test("Antigravity fresh-eyes-reviewer adapter uses valid read-only configuration", () => {
-  const agentPath = join(repo, ".gemini/config/agents/fresh-eyes-reviewer.md");
-  const { fields } = parseFrontmatter(readFileSync(agentPath, "utf8"));
-  assert.equal(fields.name, "fresh-eyes-reviewer");
-  assert.ok(typeof fields.description === "string" && fields.description.length > 0);
-  assert.equal(fields.subagent, "true");
-  assert.equal(fields.mainAgent, "false");
-  assert.equal(fields.commandExecutionPolicy, "sandbox");
-  assert.deepEqual(fields.tools, ["read_file", "run_command"]);
+const bundledDirs = ["references", "scripts"];
+const bundledPathRef = /`((?:\.\.\/[a-z0-9-]+\/)?(?:references|scripts)\/[A-Za-z0-9._-]+)`/g;
+const markdownLink = /\]\(([^)\s#]+)(?:#[^)]*)?\)/g;
+
+function skillMarkdownFiles(name) {
+  const files = [join(skillsDir, name, "SKILL.md")];
+  const refs = join(skillsDir, name, "references");
+  if (existsSync(refs)) {
+    for (const file of readdirSync(refs)) if (file.endsWith(".md")) files.push(join(refs, file));
+  }
+  return files;
+}
+
+// Backticked bundle paths resolve from the skill root (that is how SKILL.md and
+// its references name them); markdown links resolve from the linking file. A
+// reference file's own links are not checked for existence, because example
+// documents such as verification-setup's feature map link to files that only
+// exist in the projects they illustrate.
+function bundledReferences() {
+  const refs = [];
+  for (const name of skillNames) {
+    const root = join(skillsDir, name);
+    for (const file of skillMarkdownFiles(name)) {
+      const text = readFileSync(file, "utf8");
+      for (const [, path] of text.matchAll(bundledPathRef)) {
+        refs.push({ from: file, target: resolve(root, path), mustExist: true });
+      }
+      for (const [, path] of text.matchAll(markdownLink)) {
+        if (/^[a-z]+:/.test(path)) continue;
+        const target = resolve(dirname(file), path);
+        if (target.startsWith(skillsDir) && bundledDirs.some((d) => target.includes(`/${d}/`))) {
+          refs.push({ from: file, target, mustExist: file.endsWith("SKILL.md") });
+        }
+      }
+    }
+  }
+  return refs;
+}
+
+test("skill references and scripts resolve, and every bundled file is referenced", () => {
+  const refs = bundledReferences();
+  assert.ok(refs.length > 0, "expected skills to reference bundled files");
+  for (const { from, target, mustExist } of refs) {
+    if (!mustExist) continue;
+    assert.ok(target.startsWith(skillsDir + "/"), `${from} points outside the shared skills: ${target}`);
+    assert.ok(existsSync(target), `${from} references missing ${target.slice(skillsDir.length + 1)}`);
+  }
+  const referenced = new Set(refs.map((r) => r.target));
+  for (const name of skillNames) {
+    for (const dir of bundledDirs) {
+      const full = join(skillsDir, name, dir);
+      if (!existsSync(full)) continue;
+      for (const file of readdirSync(full)) {
+        assert.ok(referenced.has(join(full, file)), `${name}/${dir}/${file} is not referenced by any skill`);
+      }
+    }
+  }
+});
+
+test("Claude Code subagents pin the model tier they were assigned", () => {
+  assert.deepEqual([...claudeAgentNames].sort(), Object.keys(agentModelTiers).sort());
+  for (const name of claudeAgentNames) {
+    const { fields } = parseFrontmatter(readFileSync(join(claudeAgentsDir, `${name}.md`), "utf8"));
+    assert.equal(fields.name, name, `${name}.md frontmatter name must match its file name`);
+    assert.equal(fields.model, agentModelTiers[name], `${name} must run on ${agentModelTiers[name]}`);
+  }
+});
+
+test("Claude Code subagents are read-only and route Bash through the guard", () => {
+  for (const name of claudeAgentNames) {
+    const text = readFileSync(join(claudeAgentsDir, `${name}.md`), "utf8");
+    const tools = parseFrontmatter(text).fields.tools?.split(",").map((t) => t.trim()) ?? [];
+    assert.ok(tools.length > 0, `${name} must list its tools explicitly`);
+    for (const tool of tools) assert.ok(!claudeWriteTools.has(tool), `${name} must not get ${tool}`);
+    if (tools.includes("Bash")) assert.match(text, readonlyGuardHook, `${name} must run Bash through readonly-guard.mjs`);
+  }
+});
+
+test("every shared subagent has OpenCode and Antigravity adapters that inherit the host model", () => {
+  assert.deepEqual(adapterNames(".config/opencode/agents"), [...mirroredAgentNames].sort());
+  assert.deepEqual(adapterNames(".gemini/config/agents"), [...mirroredAgentNames].sort());
+  for (const name of mirroredAgentNames) {
+    const opencodeText = readFileSync(join(repo, ".config/opencode/agents", `${name}.md`), "utf8");
+    const opencode = parseFrontmatter(opencodeText);
+    assert.equal(opencode.fields.mode, "subagent", `OpenCode ${name} must be a subagent`);
+    assert.equal(opencode.fields.model, undefined, `OpenCode ${name} must not pin a model`);
+    assert.match(opencodeText, openCodeEditDenied, `OpenCode ${name} must deny edits`);
+    assert.match(opencode.body, new RegExp(`~/\\.claude/agents/${name}\\.md`));
+
+    const agy = parseFrontmatter(readFileSync(join(repo, ".gemini/config/agents", `${name}.md`), "utf8"));
+    assert.equal(agy.fields.name, name);
+    assert.ok(typeof agy.fields.description === "string" && agy.fields.description.length > 0);
+    assert.equal(agy.fields.subagent, "true");
+    assert.equal(agy.fields.mainAgent, "false");
+    assert.equal(agy.fields.model, "inherit", `Antigravity ${name} must inherit the model`);
+    assert.deepEqual(agy.fields.tools, antigravityTools[name], `Antigravity ${name} tool list`);
+    if (agy.fields.tools.includes("run_command")) {
+      assert.equal(agy.fields.commandExecutionPolicy, "sandbox", `Antigravity ${name} must sandbox commands`);
+    }
+    assert.match(agy.body, new RegExp(`~/\\.claude/agents/${name}\\.md`));
+  }
 });
 
 test("bootstrap.sh --skills-only links Antigravity skills and subagent while preserving unmanaged items", () => {
@@ -122,9 +250,18 @@ test("bootstrap.sh --skills-only links Antigravity skills and subagent while pre
   assert.equal(existsSync(join(home, ".gemini/config/skills/NOTICE.txt")), false);
   assert.equal(existsSync(join(home, ".gemini/config/skills/LICENSE.txt")), false);
 
-  const reviewerLink = join(home, ".gemini/config/agents/fresh-eyes-reviewer.md");
-  assert.ok(lstatSync(reviewerLink).isSymbolicLink());
-  assert.equal(readlinkSync(reviewerLink), join(repo, ".gemini/config/agents/fresh-eyes-reviewer.md"));
+  for (const name of claudeAgentNames) {
+    const claudeAgentLink = join(home, ".claude/agents", `${name}.md`);
+    assert.ok(lstatSync(claudeAgentLink).isSymbolicLink(), `expected symlink at ${claudeAgentLink}`);
+    assert.equal(readlinkSync(claudeAgentLink), join(claudeAgentsDir, `${name}.md`));
+  }
+  for (const name of mirroredAgentNames) {
+    for (const dir of [".gemini/config/agents", ".config/opencode/agents"]) {
+      const adapterLink = join(home, dir, `${name}.md`);
+      assert.ok(lstatSync(adapterLink).isSymbolicLink(), `expected symlink at ${adapterLink}`);
+      assert.equal(readlinkSync(adapterLink), join(repo, dir, `${name}.md`));
+    }
+  }
 
   assert.equal(lstatSync(customSkill).isSymbolicLink(), false);
   assert.ok(existsSync(join(customSkill, "SKILL.md")));
@@ -144,10 +281,12 @@ test("bootstrap.sh --no-brew --dry-run schedules global AGENTS.md and Antigravit
   assert.match(result.stdout, /link:\s+~\/AGENTS\.md -> .*\/AGENTS\.md/);
   assert.match(result.stdout, /link:\s+~\/\.claude\/CLAUDE\.md -> .*\/AGENTS\.md/);
   assert.match(result.stdout, /link:\s+~\/\.gemini\/config\/AGENTS\.md -> .*\/AGENTS\.md/);
-  assert.match(
-    result.stdout,
-    /link:\s+~\/\.gemini\/config\/agents\/fresh-eyes-reviewer\.md -> .*\/\.gemini\/config\/agents\/fresh-eyes-reviewer\.md/,
-  );
+  for (const name of mirroredAgentNames) {
+    assert.match(
+      result.stdout,
+      new RegExp(`link:\\s+~/\\.gemini/config/agents/${name}\\.md -> .*/\\.gemini/config/agents/${name}\\.md`),
+    );
+  }
   for (const name of skillNames) {
     assert.match(result.stdout, new RegExp(`link:\\s+~/\\.gemini/config/skills/${name} -> `));
   }
