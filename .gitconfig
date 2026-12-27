@@ -28,10 +28,8 @@
 [user]
 	name = ReneP92
 	email = rene.persau@gmail.com
-	signingkey = /Users/renepersau/.ssh/midnite_signing_key.pub
-[gpg]
-	format = ssh
-[commit]
-	gpgsign = true
-[gpg "ssh"]
-	allowedSignersFile = /Users/renepersau/.ssh/allowed_signers
+# Signing lives in its own file, which bootstrap.sh links only when the
+# signing key exists. Git skips a missing include, so a machine without the
+# key commits unsigned instead of failing every commit.
+[include]
+	path = ~/.config/git/signing

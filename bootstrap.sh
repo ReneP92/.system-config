@@ -55,6 +55,27 @@ link_file() {
   linked=$((linked + 1))
 }
 
+GIT_SIGNING=".config/git/signing"
+
+# ~/.gitconfig includes ~/.config/git/signing, and git skips a missing
+# include. Linking it only when its key exists keeps commits working, unsigned,
+# on machines without the key. Re-run after adding or removing the key.
+link_git_signing() {
+  local src="$REPO_DIR/$GIT_SIGNING" target="$HOME/$GIT_SIGNING" key
+  key="$(git config --file "$src" user.signingkey)"
+  key="${key/#\~/$HOME}"
+  if [ -f "$key" ]; then
+    link_file "$src" "$GIT_SIGNING"
+    return
+  fi
+  echo "  skip:   ~/$GIT_SIGNING (signing key $key not found, commits stay unsigned)"
+  skipped=$((skipped + 1))
+  if [ -L "$target" ] && [ "$(readlink "$target")" = "$src" ]; then
+    echo "  unlink: ~/$GIT_SIGNING"
+    run unlink "$target"
+  fi
+}
+
 # Put brew on PATH if it is installed but not yet in this shell's PATH
 # (e.g. a fresh Mac where shellenv hasn't been set up). Returns 1 if
 # Homebrew is not installed at all.
@@ -181,7 +202,9 @@ link_file "$REPO_DIR/AGENTS.md" ".gemini/config/AGENTS.md"
 
 while IFS= read -r src; do
   link_file "$src" "${src#"$REPO_DIR"/}"
-done < <(find "$REPO_DIR" \( -name .git -o -name settings.local.json -o -name 'settings.json.bak*' -o -name settings.json.lock -o -name 'settings.json.tmp.*' -o -name .gitignore -o -name .DS_Store "${prune_dirs[@]}" \) -prune -o -type f -path "$REPO_DIR/.*" -print | sort)
+done < <(find "$REPO_DIR" \( -name .git -o -name settings.local.json -o -name 'settings.json.bak*' -o -name settings.json.lock -o -name 'settings.json.tmp.*' -o -name .gitignore -o -name .DS_Store -o -path "$REPO_DIR/$GIT_SIGNING" "${prune_dirs[@]}" \) -prune -o -type f -path "$REPO_DIR/.*" -print | sort)
+
+link_git_signing
 
 # --- Theme --------------------------------------------------------------
 # Claude Code's settings.json selects the custom theme "active", which the
