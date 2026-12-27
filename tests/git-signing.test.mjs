@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { lstatSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
@@ -45,8 +45,7 @@ function bootstrapDryRun() {
 function commitInFreshRepo() {
   const dir = join(home, "work");
   mkdirSync(dir);
-  const env = { ...process.env, HOME: home, GIT_CONFIG_NOSYSTEM: "1" };
-  delete env.GIT_CONFIG_GLOBAL;
+  const env = { PATH: process.env.PATH, HOME: home, GIT_CONFIG_NOSYSTEM: "1" };
   execFileSync("git", ["init", "-q"], { cwd: dir, env });
   const commit = spawnSync("git", ["commit", "-q", "--allow-empty", "-m", "probe"], { cwd: dir, env, encoding: "utf8" });
   assert.equal(commit.status, 0, commit.stderr);
@@ -71,6 +70,7 @@ test("bootstrap skips git signing when the signing key is missing", () => {
 test("bootstrap removes its signing link once the key is gone", () => {
   link(signingSrc, ".config/git/signing");
   assert.match(bootstrapDryRun(), /unlink:\s+~\/\.config\/git\/signing/);
+  assert.ok(lstatSync(join(home, ".config/git/signing")).isSymbolicLink(), "dry run must keep the link");
 });
 
 test("commits are unsigned without the signing include and signed with it", () => {

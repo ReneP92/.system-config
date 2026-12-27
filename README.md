@@ -15,7 +15,7 @@ Requires [Homebrew](https://brew.sh) unless `--no-brew` is passed - the script e
 The script:
 
 - symlinks all dotfiles into `~` - anything already there is moved to `~/.dotfiles-backup/<timestamp>/` first
-- links `~/.config/git/signing`, which `~/.gitconfig` includes to sign every commit with `~/.ssh/midnite_signing_key.pub`, only when that key exists. Git skips a missing include, so a machine without the key commits unsigned instead of failing. Re-run `./bootstrap.sh --no-brew` after adding or removing the key
+- links `~/.config/git/signing`, which `~/.gitconfig` includes to sign every commit with `~/.ssh/midnite_signing_key.pub`, only when that key exists. Git skips a missing include, so a machine without the key commits unsigned instead of failing. Re-run `./bootstrap.sh --no-brew` after adding or removing the key, and once on each machine that has the key after pulling this change, since signing moved out of `.gitconfig` into that file
 - installs all Homebrew packages from the `Brewfile` (codex, docker-desktop, hammerspoon2, wezterm, maccy, rectangle, mitmproxy, font-meslo-lg-nerd-font, tmux, neovim, node, bun, go, fzf, ripgrep, speedtest, eza, bat, chafa, fd, zoxide, gh, git-delta, lazygit, lazydocker, tree, tlrc, apktool, jadx, zsh-autosuggestions, zsh-syntax-highlighting)
 - clones external dependencies if missing:
   - [powerlevel10k](https://github.com/romkatv/powerlevel10k) → `~/powerlevel10k`
